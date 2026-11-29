@@ -109,7 +109,11 @@ function chrome(){
  $('#nav').innerHTML=`<a class="logo" href="#/">${esc(tx('site_name'))}<b>${esc(tx('site_suffix'))}</b></a>`+
  [['','nav_home'],['about','nav_about'],['notes','nav_notes'],['notices','nav_notices'],['contact','nav_contact'],['admin','nav_admin']]
  .map(([h,k])=>`<a class="l" href="#/${h}">${esc(tx(k))}</a>`).join('')+`<button class="alt" id="lg" aria-label="Language">සිං / EN</button>`;
- $('#foot').innerHTML=`<p><b>${esc(tx('site_name')+tx('site_suffix'))}</b> – ${esc(tx('footer_text'))}</p><p>© ${new Date().getFullYear()} ${esc(tx('site_name')+tx('site_suffix'))} · Sri Lanka</p>`;
+ $('#foot').innerHTML=`
+<p><b>${esc(tx('site_name')+tx('site_suffix'))}</b> – ${esc(tx('footer_text'))}</p>
+<p>© ${new Date().getFullYear()} ${esc(tx('site_name')+tx('site_suffix'))} · Sri Lanka</p>
+<p>Developed by <b>Ishara Dilshan</b></p>
+`;
  document.title=tx('site_name')+tx('site_suffix');document.documentElement.lang=lang}
 
 /* ===== PUBLIC SECTIONS ===== */
