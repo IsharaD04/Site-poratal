@@ -51,6 +51,16 @@ footer{background:var(--navy);color:#9db4e0;text-align:center;padding:30px 20px;
 .card h4 a{text-decoration:none;color:var(--navy)}.card h4 a:hover{color:var(--navy2);text-decoration:underline}
 .btn.dkb{color:var(--navy);border-color:var(--navy)}
 
+/* ABOUT SECTION */
+.about-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center}
+.about-layout h3{color:var(--navy);margin:0 0 12px}
+.about-layout p{line-height:1.8;color:var(--ink)}
+.about-photo img{width:100%;height:430px;object-fit:cover;border-radius:12px;display:block}
+.about-boxes{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:20px}
+.about-box{background:var(--bg);padding:16px;border-left:4px solid var(--cyan);border-radius:8px}
+.about-box p{font-size:14px;margin-bottom:0}
+@media(max-width:760px){.about-layout,.about-boxes{grid-template-columns:1fr}.about-photo img{height:300px}}
+
 </style></head><body>
 <header><nav id="nav"></nav></header>
 <main id="app"></main>
@@ -79,10 +89,13 @@ const DEF={
  y1:{en:'1st Year',si:'1 වසර'},y2:{en:'2nd Year',si:'2 වසර'},y3:{en:'3rd Year',si:'3 වසර'},y4:{en:'4th Year',si:'4 වසර'},
  about_title:{en:'About',si:'අප ගැන'},
  about_text:{en:'HNDE.lk is a student-run portal that shares lecture notes, past papers and announcements for the Higher National Diploma in Engineering (Mechanical).'},
+ about_image:{en:''},
+  about_vision_title:{en:'Our Vision',si:'අපගේ දැක්ම'},about_vision:{en:'To become a leading center for technical education and excellence in Mechanical Engineering.'},
+  about_mission_title:{en:'Our Mission',si:'අපගේ මෙහෙවර'},about_mission:{en:'To provide quality education and practical training for future engineering professionals.'},
  contact_title:{en:'Contact',si:'අප අමතන්න'},contact_email:{en:'isharadilshanb35@gmail.com'},
  footer_text:{en:'Higher National Diploma in Engineering · Mechanical Engineering'}
 };
-const LONG=['hero_sub','course_desc','about_text','footer_text'];
+const LONG=['hero_sub','course_desc','about_text','about_vision','about_mission','footer_text'];
 const U={en:{search:'Search…',dl:'Download',pv:'Preview',none:'Nothing here yet.',root:'All years'},si:{search:'සොයන්න…',dl:'බාගන්න',pv:'පෙරදසුන',none:'තවම කිසිවක් නැත.',root:'සියලු වසර'}};
 
 /* ===== STATE & HELPERS ===== */
@@ -126,7 +139,21 @@ const home=()=>`<section class="hero"><div class="wrap"><div><h1>${esc(tx('hero_
 <section class="alt-bg"><div class="wrap"><h2>${esc(tx('pick_year'))}</h2>${years()}</div></section>
 <section class="wrap"><h2>${esc(tx('latest'))}</h2>${noticeList(S.notices.slice(0,3))}<p><a href="#/notices">${esc(tx('nav_notices'))}</a></p></section>
 <section class="alt-bg"><div class="wrap"><h2>${esc(tx('contact_title'))}</h2><p>${esc(tx('contact_email'))} · Sri Lanka</p></div></section>`;
-const about=()=>`<section class="wrap"><h2>${esc(tx('about_title'))}</h2><p style="max-width:70ch">${esc(tx('about_text'))}</p></section>`;
+const about=()=>`<section class="wrap">
+  <h2>${esc(tx('about_title'))}</h2>
+  <div class="about-layout">
+    <div>
+      <h3>Welcome to the Department of Mechanical Engineering</h3>
+      <p>${esc(tx('about_text'))}</p>
+      <p>We focus on theoretical knowledge and practical experience, helping students develop strong technical skills and professional confidence.</p>
+      <div class="about-boxes">
+        <div class="about-box"><h3>🎯 ${esc(tx('about_vision_title')||'Our Vision')}</h3><p>${esc(tx('about_vision')||'To become a leading center for technical education and excellence in Mechanical Engineering.')}</p></div>
+        <div class="about-box"><h3>⚙️ ${esc(tx('about_mission_title')||'Our Mission')}</h3><p>${esc(tx('about_mission')||'To provide quality education and practical training for future engineering professionals.')}</p></div>
+      </div>
+    </div>
+    <div class="about-photo"><img src="${esc(tx('about_image')||'images/about-image.png')}" alt="Mechanical Engineering students practical training"></div>
+  </div>
+</section>`;
 const noticesPage=()=>`<section class="wrap"><h2>${esc(tx('nav_notices'))}</h2>${noticeList(S.notices)}</section>`;
 const contact=()=>`<section class="wrap"><h2>${esc(tx('contact_title'))}</h2><form id="cf" style="max-width:520px"><label>Name<input name="name" required maxlength="100"></label><label>Email<input name="email" type="email" required maxlength="150"></label><label>Message<textarea name="message" rows="5" required maxlength="2000"></textarea></label><button>Send message</button> <span id="st"></span></form></section>`;
 
@@ -154,8 +181,8 @@ async function admin(){
  if(tab==='files')b=adminFiles();
  if(tab==='notices')b=`<form id="nt" class="card"><label>Title<input name="title" required maxlength="160"></label><label>Notice<textarea name="body" rows="3" required maxlength="1500"></textarea></label><button>Publish notice</button></form><div class="list" style="margin-top:18px">${S.notices.map(n=>`<div class="card note"><div><h4>${esc(n.title)}</h4><p class="mut" style="margin:0">${esc(n.body)}</p></div><div class="acts"><button class="s" data-act="ednt" data-v="${n.id}">Edit</button><button class="s d" data-act="delnt" data-v="${n.id}">Delete</button></div></div>`).join('')}</div>`;
  if(tab==='messages'){const m=await get('messages','created_at',0);b=`<div class="list">${m.map(x=>`<div class="card note"><div><h4>${esc(x.name)} · ${esc(x.email)}</h4><p style="margin:0">${esc(x.message)}</p><span class="mut">${fmt(x.created_at)}</span></div><button class="s d" data-act="delm" data-v="${x.id}">Delete</button></div>`).join('')||`<p class="mut">${u('none')}</p>`}</div>`}
- if(tab==='site')b=`<form id="sf"><p class="mut">Change any name or text on the site (English and Sinhala). Leave a box empty to use the default.</p><div class="list">${Object.keys(DEF).map(k=>{const r=S.settings[k]||{},inp=(l)=>LONG.includes(k)?`<textarea name="${k}_${l}" rows="3">${esc(r[l]||'')}</textarea>`:`<input name="${k}_${l}" value="${esc(r[l]||'')}">`;
-  return`<div class="card"><b>${k}</b><div class="row"><label>English${inp('en')}</label><label>සිංහල${inp('si')}</label></div></div>`}).join('')}</div><p><button>Save all texts</button> <span id="st"></span></p></form>`;
+ if(tab==='site')b=`<form id="sf"><p class="mut">Change any name or text on the site (English and Sinhala). Leave a box empty to use the default.</p><div class="list">${Object.keys(DEF).filter(k=>k!=='about_image').map(k=>{const r=S.settings[k]||{},inp=(l)=>LONG.includes(k)?`<textarea name="${k}_${l}" rows="3">${esc(r[l]||'')}</textarea>`:`<input name="${k}_${l}" value="${esc(r[l]||'')}">`;
+  return`<div class="card"><b>${k}</b><div class="row"><label>English${inp('en')}</label><label>සිංහල${inp('si')}</label></div></div>`}).join('')}<div class="card"><b>About page image</b><p class="mut">Upload a JPG or PNG image (maximum 5 MB). The new image will appear on the About page after saving.</p><label>Choose image<input type="file" name="aboutImage" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>${S.settings.about_image?.en?`<p class="mut">Current image is saved. Upload another image to replace it.</p>`:''}</div></div><p><button>Save all texts</button> <span id="st"></span></p></form>`;
  return`<section class="wrap"><div class="note"><h2>Admin dashboard</h2><button class="dk" data-act="out">Sign out</button></div><div class="tabs">${tabs}</div>${b}</section>`}
 
 function adminFiles(){
@@ -207,7 +234,17 @@ app.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,st=$
  if(f.id==='lf'){const{error}=await sb.auth.signInWithPassword({email:v.email,password:v.password});error?say(error.message,'err'):(loginMsg='',location.hash='#/admin')}
  if(f.id==='nt'){if(!fail((await sb.from('notices').insert({title:v.title,body:v.body})).error))done()}
  if(f.id==='ff'){if(!fail((await sb.from('folders').insert({name:v.name.trim(),year:adm.year,parent_id:adm.fid})).error))done()}
- if(f.id==='sf'){const rows=Object.keys(DEF).map(k=>({key:k,en:(v[k+'_en']||'').trim(),si:(v[k+'_si']||'').trim()}));
+ if(f.id==='sf'){const rows=Object.keys(DEF).filter(k=>k!=='about_image').map(k=>({key:k,en:(v[k+'_en']||'').trim(),si:(v[k+'_si']||'').trim()}));
+   const imageFile=f.aboutImage.files[0];
+   if(imageFile){const imageExt=imageFile.name.split('.').pop().toLowerCase();
+    if(!['jpg','jpeg','png'].includes(imageExt))return say('Choose a JPG or PNG image.','err');
+    if(imageFile.size>5*1024*1024)return say('Image must be smaller than 5 MB.','err');
+    if(!await magicOk(imageFile,imageExt))return say('Image content does not match its file extension.','err');
+    say('Uploading About image…');const imagePath=`site/about-image-${crypto.randomUUID()}.${imageExt}`;
+    const imageUpload=await sb.storage.from('notes').upload(imagePath,imageFile,{contentType:imageFile.type,upsert:true});
+    if(imageUpload.error)return say(imageUpload.error.message,'err');
+    rows.push({key:'about_image',en:pub(imagePath),si:''});
+   }else if(S.settings.about_image){rows.push({key:'about_image',en:S.settings.about_image.en||'',si:S.settings.about_image.si||''})}
   const{error}=await sb.from('settings').upsert(rows);if(error)return say(error.message,'err');await load();chrome();say('Saved ✔','ok')}
  if(f.id==='nf'){
   const files=[...f.file.files],ed=S.notes.find(n=>n.id===editId),fid=v.folder_id?+v.folder_id:null;
