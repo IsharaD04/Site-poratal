@@ -34,7 +34,7 @@ const LONG=['hero_sub','course_desc','about_text','about_vision','about_mission'
 const HIDDEN=['about_image','logo_image','site_name','site_suffix','site_tagline'];
 const U={en:{search:'Search…',dl:'Download',pv:'Preview',none:'Nothing here yet.',root:'All years'},si:{search:'සොයන්න…',dl:'බාගන්න',pv:'පෙරදසුන',none:'තවම කිසිවක් නැත.',root:'සියලු වසර'}};
 const USER_FMT=/^COL\/ME\/\d{4}\/F\/\d{3,}$/,USER_EX='COL/ME/2025/F/001';
-const uidEmail=n=>n.trim().toLowerCase().replace(/\//g,'.')+'@users.hnde.lk';
+const EMAIL_FMT=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SIZES={s:'Small (1/3 width)',m:'Medium (1/2 width)',l:'Large (full width)'};
 const PAGES={home:'Home page',about:'About page',notes:'Study Notes',both:'Home + About'};
 const STYLES={card:'Card (top border)',panel:'Panel (side border, like Vision / Mission)'};
@@ -148,9 +148,25 @@ function notesPage(y,fid){
  ${!fo.length&&!no.length?`<p class="mut">${u('none')}</p>`:''}</section>${bx?`<section class="alt-bg"><div class="wrap">${bx}</div></section>`:''}`
 }
 
-/* ===== ADMIN SECTION ===== */
-const authPage=()=>{const lg=authMode==='login';return`<section class="wrap"><div class="card authbox"><h2>${lg?'Log in':'Create account'}</h2><p class="mut">${lg?'Enter your username and password to view the notes.':`Use your student ID as the username, in this format: ${USER_EX}. Password: at least 6 characters.`}</p><div class="tabs"><button class="tab ${lg?'on':''}" data-act="amode" data-v="login">Log in</button><button class="tab ${lg?'':'on'}" data-act="amode" data-v="signup">Sign up</button></div>
-<form id="${lg?'af':'sg'}"><label>Username${lg?'':` <span class="mut">(format: ${USER_EX})</span>`}<input name="username" required maxlength="60" placeholder="${lg?'':USER_EX}" autocomplete="username" style="${lg?'':'text-transform:uppercase'}"></label><label>Password<input name="password" type="password" required minlength="6" autocomplete="${lg?'current-password':'new-password'}"></label>${lg?'':'<label>Confirm password<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>'}<button>${lg?'Log in':'Sign up'}</button> <span id="st"></span></form></div></section>`};
+/* ===== AUTH & ADMIN SECTION ===== */
+const authPage=()=>{
+ const lg=authMode==='login';
+ return`<section class="wrap"><div class="card authbox">
+  <h2>${lg?'Log in':'Create account'}</h2>
+  <p class="mut">${lg?'Enter your username (or email) and password to view the notes.':`Enter your student ID (${USER_EX}), email address, and password (at least 6 characters).`}</p>
+  <div class="tabs">
+   <button class="tab ${lg?'on':''}" data-act="amode" data-v="login">Log in</button>
+   <button class="tab ${lg?'':'on'}" data-act="amode" data-v="signup">Sign up</button>
+  </div>
+  <form id="${lg?'af':'sg'}">
+   <label>${lg?'Username or Email':'Username'} ${lg?'':`<span class="mut">(format: ${USER_EX})</span>`}<input name="username" required maxlength="150" placeholder="${lg?'COL/ME/2025/F/001 or name@example.com':USER_EX}" autocomplete="username" style="${lg?'':'text-transform:uppercase'}"></label>
+   ${lg?'':`<label>Email<input name="email" type="email" required maxlength="150" placeholder="student@example.com" autocomplete="email"></label>`}
+   <label>Password<input name="password" type="password" required minlength="6" autocomplete="${lg?'current-password':'new-password'}"></label>
+   ${lg?'':'<label>Confirm password<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>'}
+   <button>${lg?'Log in':'Sign up'}</button> <span id="st"></span>
+  </form>
+ </div></section>`
+};
 const login=()=>`<section class="wrap"><h2>Admin login</h2><form id="lf" style="max-width:380px"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button>Sign in</button> <span id="st" class="err">${esc(loginMsg)}</span></form></section>`;
 
 let mfaFactor=null;
@@ -373,16 +389,44 @@ app.addEventListener('submit',async e=>{
 
  if(f.id==='cf'){const{error}=await sb.from('messages').insert({name:v.name,email:v.email,message:v.message});error?say('Could not send. Try again.','err'):(f.reset(),say('Message sent. Thank you!','ok'))}
  if(f.id==='lf'){const{error}=await sb.auth.signInWithPassword({email:v.email,password:v.password});error?say(error.message,'err'):(loginMsg='',location.hash='#/admin')}
- if(f.id==='af'){const id=(v.username||'').trim(),email=id.includes('@')?id:uidEmail(id);
-  const{error}=await sb.auth.signInWithPassword({email,password:v.password});if(error)say('Wrong username or password.','err')}
- if(f.id==='sg'){const un=(v.username||'').trim().toUpperCase();
+
+ if(f.id==='af'){
+  const idRaw=(v.username||'').trim(),pw=v.password||'';
+  if(!idRaw||!pw)return say('Enter your username or email and password.','err');
+  let loginEmail='';
+  if(idRaw.includes('@')){
+   loginEmail=idRaw.toLowerCase();
+   if(!EMAIL_FMT.test(loginEmail))return say('Enter a valid email address.','err');
+  }else{
+   const un=idRaw.toUpperCase();
+   if(!USER_FMT.test(un))return say('Username must be in this format: '+USER_EX,'err');
+   const{data:prof,error:pErr}=await sb.from('profiles').select('email').eq('username',un).maybeSingle();
+   if(pErr)return say(pErr.message,'err');
+   if(!prof?.email)return say('No account found with this username.','err');
+   loginEmail=prof.email.toLowerCase();
+  }
+  const{error}=await sb.auth.signInWithPassword({email:loginEmail,password:pw});
+  if(error)say('Wrong username/email or password.','err');
+ }
+
+ if(f.id==='sg'){
+  const un=(v.username||'').trim().toUpperCase();
+  const em=(v.email||'').trim().toLowerCase();
   if(!USER_FMT.test(un))return say('Username must be in this format: '+USER_EX,'err');
+  if(!EMAIL_FMT.test(em))return say('Enter a valid email address.','err');
+  if((v.password||'').length<6)return say('Password must be at least 6 characters.','err');
   if(v.password!==v.password2)return say('Passwords do not match.','err');
   say('Creating account…');
-  const{data,error}=await sb.auth.signUp({email:uidEmail(un),password:v.password,options:{data:{username:un}}});
-  if(error)return say(/registered|exists/i.test(error.message)?'That username is already taken.':error.message,'err');
-  if(!data.session)say('Account created, but "Confirm email" is still ON in Supabase. Turn it off, then log in.','err')
+
+  const{data:dup,error:dupErr}=await sb.from('profiles').select('id').eq('username',un).maybeSingle();
+  if(dupErr)return say(dupErr.message,'err');
+  if(dup)return say('That username is already taken.','err');
+
+  const{data,error}=await sb.auth.signUp({email:em,password:v.password,options:{data:{username:un}}});
+  if(error)return say(/registered|exists|already/i.test(error.message)?'That email or username is already registered.':error.message,'err');
+  if(!data.session)say('Account created! Check your email to confirm before logging in.','ok')
  }
+
  if(f.id==='mf'){const code=(v.code||'').replace(/\s/g,'');
   const{data:ch,error:e1}=await sb.auth.mfa.challenge({factorId:mfaFactor});if(e1)return say(e1.message,'err');
   const{error:e2}=await sb.auth.mfa.verify({factorId:mfaFactor,challengeId:ch.id,code});if(e2)return say('Wrong code. Try again.','err');
