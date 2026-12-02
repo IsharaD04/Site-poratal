@@ -8,7 +8,7 @@ try{
 }catch(err){cfgErr=err.message}
 
 const MAX=20*1024*1024,
-MAGIC={pdf:['25504446'],png:['89504e47'],jpg:['ffd8ff'],jpeg:['ffd8ff'],doc:['d0cf11e0'],ppt:['d0cf11e0'],xls:['d0cf11e0'],docx:['504b0304'],pptx:['504b0304'],xlsx:['504b0304'],zip:['504b0304']};
+MAGIC={pdf:['25504446'],png:['89504e47'],jpeg:['ffd8ff'],doc:['d0cf11e0'],ppt:['d0cf11e0'],xls:['d0cf11e0'],docx:['504b0304'],pptx:['504b0304'],xlsx:['504b0304'],zip:['504b0304']};
 
 /* ===== EDITABLE SITE TEXT ===== */
 const DEF={
@@ -69,7 +69,7 @@ const yl=y=>tx('y'+y);
 async function magicOk(f,x){const h=[...new Uint8Array(await f.slice(0,4).arrayBuffer())].map(n=>n.toString(16).padStart(2,'0')).join('');return(MAGIC[x]||[]).some(m=>h.startsWith(m))}
 async function imgErr(file,maxMB){
  const x=ext(file.name);
- if(!['jpg','jpeg','png'].includes(x))return'Choose a JPG or PNG image.';
+ if(!['png','jpeg'].includes(x))return'Choose a PNG or JPEG image.';
  if(file.size>maxMB*1024*1024)return`Image must be smaller than ${maxMB} MB.`;
  if(!await magicOk(file,x))return'Image content does not match its file extension.';
  return''
@@ -95,7 +95,7 @@ ${stats?`<p>👁 Visits: <b>${stats.total}</b> · Visitors: <b>${stats.unique}</
 /* ===== CONTENT BOXES (flex) ===== */
 const blockCard=b=>{
  const t=(lang==='si'&&b.title_si)?b.title_si:b.title,d=(lang==='si'&&b.body_si)?b.body_si:b.body;
- return`<article class="blk${b.style==='panel'?' pnl':''} blk-${esc(b.size||'m')}">${b.image_url?`<img src="${esc(b.image_url)}" alt="${esc(t)}" loading="lazy">`:''}<div class="blk-in">${t||b.icon?`<h3>${b.icon?esc(b.icon)+' ':''}${esc(t)}</h3>`:''}${d?`<p>${esc(d)}</p>`:''}</div></article>`
+ return`<article class="blk${b.style==='panel'?' pnl':''} blk-${esc(b.size||'m')}">${b.image_url?`<img src="${esc(b.image_url)}" alt="${esc(t)}" loading="lazy">`:''}<div class="blk-in">${t||b.icon?`<h3>${b.icon?esc(b.icon)+' ':''}${esc(t)}</h3>`:''}${d?`<p>${esc(d)}</p>`:''}${b.file_url?`<p style="margin-top:12px"><a class="btn s" target="_blank" rel="noopener" href="${esc(b.file_url)}">📄 View / Download PDF</a></p>`:''}</div></article>`
 };
 const blocksOn=page=>{
  const a=S.blocks.filter(b=>(b.page===page||b.page==='both')&&b.is_published!==false).sort((x,y)=>(x.sort_order||0)-(y.sort_order||0));
@@ -183,7 +183,7 @@ async function admin(){
  if(tab==='notices')b=`<form id="nt" class="card"><label>Title<input name="title" required maxlength="160"></label><label>Notice<textarea name="body" rows="3" required maxlength="1500"></textarea></label><button>Publish notice</button></form><div class="list" style="margin-top:18px">${S.notices.map(n=>`<div class="card note"><div><h4>${esc(n.title)}</h4><p class="mut" style="margin:0">${esc(n.body)}</p></div><div class="acts"><button class="s" data-act="ednt" data-v="${n.id}">Edit</button><button class="s d" data-act="delnt" data-v="${n.id}">Delete</button></div></div>`).join('')}</div>`;
  if(tab==='messages'){const m=await get('messages','created_at',0);b=`<div class="list">${m.map(x=>`<div class="card note"><div><h4>${esc(x.name)} · ${esc(x.email)}</h4><p style="margin:0">${esc(x.message)}</p><span class="mut">${fmt(x.created_at)}</span></div><button class="s d" data-act="delm" data-v="${x.id}">Delete</button></div>`).join('')||`<p class="mut">${u('none')}</p>`}</div>`}
  if(tab==='site')b=`<form id="sf"><p class="mut">Change any text on the site (English and Sinhala). Leave a box empty to use the default.</p><div class="list">${Object.keys(DEF).filter(k=>!HIDDEN.includes(k)).map(k=>{const r=S.settings[k]||{},inp=l=>LONG.includes(k)?`<textarea name="${k}_${l}" rows="3">${esc(r[l]||'')}</textarea>`:`<input name="${k}_${l}" value="${esc(r[l]||'')}">`;
-  return`<div class="card"><b>${k}</b><div class="row"><label>English${inp('en')}</label><label>සිංහල${inp('si')}</label></div></div>`}).join('')}<div class="card"><b>About page image</b><p class="mut">Upload a JPG or PNG image (maximum 5 MB). The new image will appear on the About page after saving.</p><label>Choose image<input type="file" name="aboutImage" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>${S.settings.about_image?.en?`<p class="mut">Current image is saved. Upload another image to replace it.</p>`:''}</div></div><p><button>Save all texts</button> <span id="st"></span></p></form>`;
+  return`<div class="card"><b>${k}</b><div class="row"><label>English${inp('en')}</label><label>සිංහල${inp('si')}</label></div></div>`}).join('')}<div class="card"><b>About page image</b><p class="mut">Upload a PNG or JPEG image (maximum 5 MB). The new image will appear on the About page after saving.</p><label>Choose image<input type="file" name="aboutImage" accept=".png,.jpeg,image/png,image/jpeg"></label>${S.settings.about_image?.en?`<p class="mut">Current image is saved. Upload another image to replace it.</p>`:''}</div></div><p><button>Save all texts</button> <span id="st"></span></p></form>`;
  return`<section class="wrap"><div class="note"><h2>Admin dashboard</h2><button class="dk" data-act="out">Sign out</button></div><div class="tabs">${tabs}</div>${b}</section>`
 }
 
@@ -194,7 +194,7 @@ function adminBrand(){
  return`<form id="bf" class="card">
   <h3 class="sec" style="margin-top:0">Logo</h3>
   ${logo?`<img class="logo-prev" src="${esc(logo)}" alt="Current logo"><button type="button" class="s d" data-act="rmlogo">Remove logo</button>`:`<p class="mut">No logo yet. The header shows only the name.</p>`}
-  <label style="display:block;margin-top:10px">${logo?'Replace logo':'Upload logo'} (JPG or PNG, max 2 MB)<input type="file" name="logo" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
+  <label style="display:block;margin-top:10px">${logo?'Replace logo':'Upload logo'} (PNG or JPEG, max 2 MB)<input type="file" name="logo" accept=".png,.jpeg,image/png,image/jpeg"></label>
   <h3 class="sec">Site name</h3>
   <div class="row"><label>English<input name="name_en" maxlength="80" value="${esc(n.en||DEF.site_name.en)}"></label><label>සිංහල<input name="name_si" maxlength="80" value="${esc(n.si||'')}"></label></div>
   <h3 class="sec">Line under the name</h3>
@@ -223,13 +223,15 @@ function adminBlocks(){
   <div class="row"><label>Title (English)<input name="title" maxlength="120" value="${esc(e.title||'')}"></label><label>මාතෘකාව (සිංහල)<input name="title_si" maxlength="120" value="${esc(e.title_si||'')}"></label></div>
   <div class="row"><label>Text (English)<textarea name="body" rows="4" maxlength="1500">${esc(e.body||'')}</textarea></label><label>විස්තරය (සිංහල)<textarea name="body_si" rows="4" maxlength="1500">${esc(e.body_si||'')}</textarea></label></div>
   ${e.image_url?`<img class="thumb" style="width:140px;height:90px" src="${esc(e.image_url)}" alt=""><p><label><input type="checkbox" name="rmimg" value="1">Remove current image</label></p>`:''}
-  <label>${e.image_url?'Replace image':'Image (optional)'} – JPG or PNG, max 5 MB<input type="file" name="image" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
+  <label>${e.image_url?'Replace image':'Image (optional)'} – PNG or JPEG, max 5 MB<input type="file" name="image" accept=".png,.jpeg,image/png,image/jpeg"></label>
+  ${e.file_url?`<p><a target="_blank" rel="noopener" href="${esc(e.file_url)}">📄 Current PDF</a> · <label><input type="checkbox" name="rmpdf" value="1">Remove PDF</label></p>`:''}
+  <label>${e.file_url?'Replace PDF':'PDF file (optional)'} – max 20 MB<input type="file" name="pdf" accept=".pdf,application/pdf"></label>
   <label><input type="checkbox" name="is_published" ${e.is_published!==false?'checked':''}> Publish this box (untick to hide it)</label>
   <button>${e.id?'Save changes':'Add box'}</button> ${e.id?'<button type="button" class="dk" data-act="bcanc">Cancel</button>':''} <span id="st"></span>
  </form>
  <div class="card"><h3 class="sec">Live preview</h3><div id="bk-preview">${blockCard(e)}</div></div>`;
  const list=[...S.blocks].sort((a,b)=>a.page===b.page?(a.sort_order||0)-(b.sort_order||0):a.page.localeCompare(b.page));
- return form+`<h3 class="sec">All boxes</h3><p class="mut">Drag a box to reorder boxes on the same page, or use the arrow buttons.</p><div class="list">${list.map(x=>`<div class="card note" draggable="true" data-drag-block="${x.id}" style="cursor:grab"><div class="bk-left">${x.image_url?`<img class="thumb" src="${esc(x.image_url)}" alt="">`:''}<div><h4>${esc(x.title||'(no title)')}</h4><span class="mut">${esc(PAGES[x.page]||x.page)} · ${esc(SIZES[x.size]||x.size)} · ${x.style==='panel'?'Panel':'Card'} · Group: ${esc(x.group_name||'None')}</span><p class="mut" style="margin:4px 0">${x.is_published===false?'Hidden':'Published'}</p></div></div><div class="acts"><button class="s dk" data-act="bup" data-v="${x.id}" aria-label="Move up">↑</button><button class="s dk" data-act="bdn" data-v="${x.id}" aria-label="Move down">↓</button><button class="s" data-act="btoggle" data-v="${x.id}">${x.is_published===false?'Publish':'Hide'}</button><button class="s" data-act="bedit" data-v="${x.id}">Edit</button><button class="s d" data-act="bdel" data-v="${x.id}">Delete</button></div></div>`).join('')||'<p class="mut">No boxes yet. Add one above.</p>'}</div>`
+ return form+`<h3 class="sec">All boxes</h3><p class="mut">Drag a box to reorder boxes on the same page, or use the arrow buttons.</p><div class="list">${list.map(x=>`<div class="card note" draggable="true" data-drag-block="${x.id}" style="cursor:grab"><div class="bk-left">${x.image_url?`<img class="thumb" src="${esc(x.image_url)}" alt="">`:''}<div><h4>${esc(x.title||'(no title)')}</h4><span class="mut">${esc(PAGES[x.page]||x.page)} · ${esc(SIZES[x.size]||x.size)} · ${x.style==='panel'?'Panel':'Card'} · Group: ${esc(x.group_name||'None')}</span><p class="mut" style="margin:4px 0">${x.is_published===false?'Hidden':'Published'}${x.file_url?' · PDF attached':''}</p></div></div><div class="acts"><button class="s dk" data-act="bup" data-v="${x.id}" aria-label="Move up">↑</button><button class="s dk" data-act="bdn" data-v="${x.id}" aria-label="Move down">↓</button><button class="s" data-act="btoggle" data-v="${x.id}">${x.is_published===false?'Publish':'Hide'}</button><button class="s" data-act="bedit" data-v="${x.id}">Edit</button><button class="s d" data-act="bdel" data-v="${x.id}">Delete</button></div></div>`).join('')||'<p class="mut">No boxes yet. Add one above.</p>'}</div>`
 }
 
 function updateBlockPreview(){
@@ -237,7 +239,7 @@ function updateBlockPreview(){
  if(!f||!preview)return;
  const v=Object.fromEntries(new FormData(f));
  const current=S.blocks.find(x=>x.id===editBlk);
- preview.innerHTML=blockCard({title:v.title,title_si:v.title_si,body:v.body,body_si:v.body_si,icon:v.icon,size:v.size,style:v.style,image_url:current?.image_url||''});
+ preview.innerHTML=blockCard({title:v.title,title_si:v.title_si,body:v.body,body_si:v.body_si,icon:v.icon,size:v.size,style:v.style,image_url:current?.image_url||'',file_url:current?.file_url||''});
 }
 
 app.addEventListener('change',e=>{
@@ -292,7 +294,7 @@ function adminFiles(){
  <label>Title ${e?'':'(optional – file name is used if empty or several files)'}<input name="title" maxlength="160" value="${esc(e?.title)}" ${e?'required':''}></label>
  <label>Description<textarea name="description" rows="2" maxlength="600">${esc(e?.description)}</textarea></label>
  <label>Folder<select name="folder_id">${opts}</select></label>
- <label>File${e?' – leave empty to keep current':'s'} (PDF, DOC(X), PPT(X), XLS(X), JPG, PNG, ZIP · max 20 MB)<input type="file" name="file" ${e?'':'multiple required'} accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.zip"></label>
+ <label>File${e?' – leave empty to keep current':'s'} (PDF, DOC(X), PPT(X), XLS(X), PNG, JPEG, ZIP · max 20 MB)<input type="file" name="file" ${e?'':'multiple required'} accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpeg,.zip"></label>
  <button>${e?'Save changes':'Upload'}</button> ${e?'<button type="button" class="dk" data-act="canc">Cancel</button>':''} <span id="st"></span></form>
  <div class="list" style="margin-top:18px">${no.map(n=>`<div class="card note"><div><h4>${esc(n.title)}</h4><span class="mut">${esc(n.file_name||'')} · ${fmt(n.created_at)}</span></div><div class="acts">${n.file_path?`<button class="s" data-act="pv" data-v="${n.id}">👁 Preview</button>`:''}<button class="s" data-act="rnn" data-v="${n.id}">Rename</button><button class="s" data-act="edit" data-v="${n.id}">Edit / Move</button><button class="s d" data-act="deln" data-v="${n.id}">Delete</button></div></div>`).join('')||`<p class="mut">${u('none')}</p>`}</div>`
 }
@@ -350,7 +352,9 @@ app.addEventListener('click',async e=>{
  }
  else if(a==='bdel'){const b=S.blocks.find(x=>x.id==v);if(!confirm(`Delete box "${b.title||'(no title)'}"?`))return;
   if(fail((await sb.from('blocks').delete().eq('id',v)).error))return;
-  const p=b.image_path||pathOf(b.image_url);if(p)await sb.storage.from('notes').remove([p]);
+  const p=b.image_path||pathOf(b.image_url);
+  const toRemove=[...(p?[p]:[]),...(b.file_path?[b.file_path]:[])];
+  if(toRemove.length)await sb.storage.from('notes').remove(toRemove);
   editBlk=null;done()
  }
  /* logo */
@@ -406,7 +410,7 @@ app.addEventListener('submit',async e=>{
  /* ---- content box ---- */
  if(f.id==='bk'){
   const ed=S.blocks.find(x=>x.id===editBlk);
-  if(!(v.title||'').trim()&&!(v.body||'').trim()&&!f.image.files[0]&&!(ed&&ed.image_url&&!v.rmimg))return say('Add a title, text or an image.','err');
+  if(!(v.title||'').trim()&&!(v.body||'').trim()&&!f.image.files[0]&&!f.pdf.files[0]&&!(ed&&ed.image_url&&!v.rmimg)&&!(ed&&ed.file_url&&!v.rmpdf))return say('Add a title, text, image or PDF.','err');
 
   const row={
    page:v.page,
@@ -430,9 +434,26 @@ app.addEventListener('submit',async e=>{
   }
   else if(ed&&v.rmimg){row.image_url=null;row.image_path=null}
 
+  const pdfFile=f.pdf.files[0];let newPdfPath='';
+  if(pdfFile){
+   if(ext(pdfFile.name)!=='pdf')return say('Choose a PDF file.','err');
+   if(pdfFile.size>MAX)return say('PDF must be smaller than 20 MB.','err');
+   if(!await magicOk(pdfFile,'pdf'))return say('File is not a valid PDF.','err');
+   say('Uploading PDF…');newPdfPath=`blocks/${crypto.randomUUID()}.pdf`;
+   const up=await sb.storage.from('notes').upload(newPdfPath,pdfFile,{contentType:'application/pdf'});
+   if(up.error){if(newPath)await sb.storage.from('notes').remove([newPath]);return say(up.error.message,'err')}
+   row.file_url=pub(newPdfPath);row.file_path=newPdfPath
+  }
+  else if(ed&&v.rmpdf){row.file_url=null;row.file_path=null}
+
   const r=ed?await sb.from('blocks').update(row).eq('id',ed.id):await sb.from('blocks').insert(row);
-  if(r.error){if(newPath)await sb.storage.from('notes').remove([newPath]);return say(r.error.message,'err')}
+  if(r.error){
+   const cleanup=[...(newPath?[newPath]:[]),...(newPdfPath?[newPdfPath]:[])];
+   if(cleanup.length)await sb.storage.from('notes').remove(cleanup);
+   return say(r.error.message,'err')
+  }
   if(ed&&(file||v.rmimg)){const p=ed.image_path||pathOf(ed.image_url);if(p)await sb.storage.from('notes').remove([p])}
+  if(ed&&(pdfFile||v.rmpdf)&&ed.file_path)await sb.storage.from('notes').remove([ed.file_path])
   editBlk=null;done()
  }
 
@@ -474,7 +495,7 @@ app.addEventListener('submit',async e=>{
 /* ===== FILE PREVIEW ===== */
 function previewBody(n){const x=ext(n.file_path),src=pub(n.file_path);
  if(x==='pdf')return`<iframe src="${esc(src)}" title="${esc(n.title)}"></iframe>`;
- if(['png','jpg','jpeg'].includes(x))return`<div class="pimg"><img src="${esc(src)}" alt="${esc(n.title)}"></div>`;
+ if(['png','jpeg'].includes(x))return`<div class="pimg"><img src="${esc(src)}" alt="${esc(n.title)}"></div>`;
  if(['doc','docx','ppt','pptx','xls','xlsx'].includes(x))return`<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(src)}" title="${esc(n.title)}"></iframe>`;
  return`<p class="pmsg">No preview for this file type. Please download it.</p>`
 }
@@ -512,5 +533,3 @@ addEventListener('hashchange',route);
 let lastAct=Date.now();
 ['click','keydown','mousemove','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
 setInterval(()=>{if(sb&&ISADMIN&&Date.now()-lastAct>20*60*1000){ISADMIN=false;sb.auth.signOut()}},30000);
-
-
