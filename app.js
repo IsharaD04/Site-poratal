@@ -33,7 +33,7 @@ const DEF={
 const LONG=['hero_sub','course_desc','about_text','about_vision','about_mission','footer_text'];
 const HIDDEN=['about_image','logo_image','site_name','site_suffix','site_tagline'];
 const U={en:{search:'Search…',dl:'Download',pv:'Preview',none:'Nothing here yet.',root:'All years'},si:{search:'සොයන්න…',dl:'බාගන්න',pv:'පෙරදසුන',none:'තවම කිසිවක් නැත.',root:'සියලු වසර'}};
-const USER_FMT=/^COL\/ME\/\d{4}\/[A-Z]\/\d{3}$/,USER_EX='COL/ME/2025/F/001';
+const USER_FMT=/^COL\/ME\/\d{4}\/F\/\d{3,}$/,USER_EX='COL/ME/2025/F/001';
 const uidEmail=n=>n.trim().toLowerCase().replace(/\//g,'.')+'@users.hnde.lk';
 const SIZES={s:'Small (1/3 width)',m:'Medium (1/2 width)',l:'Large (full width)'};
 const PAGES={home:'Home page',about:'About page',notes:'Study Notes',both:'Home + About'};
