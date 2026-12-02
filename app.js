@@ -36,7 +36,7 @@ const U={en:{search:'Search…',dl:'Download',pv:'Preview',none:'Nothing here ye
 const USER_FMT=/^COL\/ME\/\d{4}\/[A-Z]\/\d{3}$/,USER_EX='COL/ME/2025/F/001';
 const uidEmail=n=>n.trim().toLowerCase().replace(/\//g,'.')+'@users.hnde.lk';
 const SIZES={s:'Small (1/3 width)',m:'Medium (1/2 width)',l:'Large (full width)'};
-const PAGES={home:'Home page',about:'About page',both:'Home + About'};
+const PAGES={home:'Home page',about:'About page',notes:'Study Notes',both:'Home + About'};
 const STYLES={card:'Card (top border)',panel:'Panel (side border, like Vision / Mission)'};
 
 /* ===== STATE & HELPERS ===== */
@@ -136,7 +136,8 @@ const noticesPage=()=>`<section class="wrap"><h2>${esc(tx('nav_notices'))}</h2>$
 const contact=()=>`<section class="wrap"><h2>${esc(tx('contact_title'))}</h2><form id="cf" style="max-width:520px"><label>Name<input name="name" required maxlength="100"></label><label>Email<input name="email" type="email" required maxlength="150"></label><label>Message<textarea name="message" rows="5" required maxlength="2000"></textarea></label><button>Send message</button> <span id="st"></span></form></section>`;
 
 function notesPage(y,fid){
- if(!y)return`<section class="wrap"><h2>${esc(tx('nav_notes'))}</h2>${years()}</section>`;
+ const bx=blocksOn('notes');
+ if(!y)return`<section class="wrap"><h2>${esc(tx('nav_notes'))}</h2>${years()}</section>${bx?`<section class="alt-bg"><div class="wrap">${bx}</div></section>`:''}`;
  y=+y;fid=fid?+fid:null;
  const fo=S.folders.filter(f=>f.year===y&&(f.parent_id||null)===fid),no=S.notes.filter(n=>n.year===y&&(n.folder_id||null)===fid);
  const crumb=`<p class="crumb"><a href="#/notes">${esc(tx('nav_notes'))}</a> › <a href="#/notes/${y}">${esc(yl(y))}</a>${crumbPath(fid).map(f=>` › <a href="#/notes/${y}/${f.id}">${esc(f.name)}</a>`).join('')}</p>`;
@@ -144,7 +145,7 @@ function notesPage(y,fid){
  <input id="q" placeholder="${u('search')}" aria-label="Search">
  ${fo.length?`<div class="grid">${fo.map(f=>`<a class="yr fold" data-s="${esc(f.name.toLowerCase())}" href="#/notes/${y}/${f.id}"><h3>📁 ${esc(f.name)}</h3><span>${S.notes.filter(n=>subtree(f.id).includes(n.folder_id)).length} files</span></a>`).join('')}</div>`:''}
  <div class="list" style="margin-top:16px">${no.map(n=>`<div class="card note" data-s="${esc((n.title+' '+(n.description||'')).toLowerCase())}"><div><h4>${n.file_path?`<a href="#" data-act="pv" data-v="${n.id}">${esc(n.title)}</a>`:esc(n.title)}</h4><p class="mut" style="margin:2px 0">${esc(n.description)}</p><p class="mut" style="margin:0">${fmt(n.created_at)}</p></div>${n.file_path?`<div class="acts"><button data-act="pv" data-v="${n.id}">👁 ${u('pv')}</button><a class="btn alt dkb" target="_blank" rel="noopener" href="${esc(pub(n.file_path))}" download>${u('dl')}</a></div>`:''}</div>`).join('')}</div>
- ${!fo.length&&!no.length?`<p class="mut">${u('none')}</p>`:''}</section>`
+ ${!fo.length&&!no.length?`<p class="mut">${u('none')}</p>`:''}</section>${bx?`<section class="alt-bg"><div class="wrap">${bx}</div></section>`:''}`
 }
 
 /* ===== ADMIN SECTION ===== */
@@ -511,3 +512,5 @@ addEventListener('hashchange',route);
 let lastAct=Date.now();
 ['click','keydown','mousemove','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
 setInterval(()=>{if(sb&&ISADMIN&&Date.now()-lastAct>20*60*1000){ISADMIN=false;sb.auth.signOut()}},30000);
+
+
